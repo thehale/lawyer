@@ -87,9 +87,19 @@ func TestWalkStartsFilesMovedPastTheRenameLimitAtTheMove(t *testing.T) {
 	commit(t, "2020", map[string]string{"a.sh": body("a"), "b.sh": body("b"), "c.sh": body("c")})
 	removeAll(t, "a.sh", "b.sh", "c.sh")
 	commit(t, "2021", map[string]string{"x.sh": body("a") + "echo x\n", "y.sh": body("b") + "echo y\n", "z.sh": body("c") + "echo z\n"})
-	limitRenames(t, "2")
+	configure(t, "diff.renameLimit", "2")
 
 	if got := walkedYears("x.sh"); got != "x.sh 2021" {
+		t.Errorf("years %q", got)
+	}
+}
+
+func TestWalkDatesTheRootCommitWhateverTheConfiguration(t *testing.T) {
+	createRepository(t)
+	commit(t, "2020", map[string]string{"a.sh": body("one")})
+	configure(t, "log.showRoot", "false")
+
+	if got := walkedYears("a.sh"); got != "a.sh 2020" {
 		t.Errorf("years %q", got)
 	}
 }
@@ -116,10 +126,10 @@ func TestWalkNamesFilesFromASubdirectory(t *testing.T) {
 	}
 }
 
-func limitRenames(t *testing.T, limit string) {
+func configure(t *testing.T, key, value string) {
 	t.Setenv("GIT_CONFIG_COUNT", "1")
-	t.Setenv("GIT_CONFIG_KEY_0", "diff.renameLimit")
-	t.Setenv("GIT_CONFIG_VALUE_0", limit)
+	t.Setenv("GIT_CONFIG_KEY_0", key)
+	t.Setenv("GIT_CONFIG_VALUE_0", value)
 }
 
 func walkedYears(files ...paths.Path) string {
