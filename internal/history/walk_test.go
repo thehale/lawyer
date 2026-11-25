@@ -4,9 +4,11 @@
 package history
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -82,14 +84,23 @@ func TestWalkMissesABranchEditToTheNameARenameLeft(t *testing.T) {
 	}
 }
 
-func TestWalkStartsFilesMovedPastTheRenameLimitAtTheMove(t *testing.T) {
+func TestWalkFollowsAModuleMovedAndRenamedInOneCommit(t *testing.T) {
 	createRepository(t)
-	commit(t, "2020", map[string]string{"a.sh": body("a"), "b.sh": body("b"), "c.sh": body("c")})
-	removeAll(t, "a.sh", "b.sh", "c.sh")
-	commit(t, "2021", map[string]string{"x.sh": body("a") + "echo x\n", "y.sh": body("b") + "echo y\n", "z.sh": body("c") + "echo z\n"})
-	configure(t, "diff.renameLimit", "2")
+	_ = os.Mkdir("module", 0o755)
+	files := map[string]string{}
+	for index := range 1001 {
+		files[fmt.Sprintf("module/%d.sh", index)] = body(strconv.Itoa(index))
+	}
+	commit(t, "2020", files)
+	_ = os.RemoveAll("module")
+	_ = os.Mkdir("package", 0o755)
+	moved := map[string]string{}
+	for index := range 1001 {
+		moved[fmt.Sprintf("package/renamed-%d.sh", index)] = body(strconv.Itoa(index)) + "echo moved\n"
+	}
+	commit(t, "2021", moved)
 
-	if got := walkedYears("x.sh"); got != "x.sh 2021" {
+	if got := walkedYears("package/renamed-7.sh"); got != "package/renamed-7.sh 2020-2021" {
 		t.Errorf("years %q", got)
 	}
 }
