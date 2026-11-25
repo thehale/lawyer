@@ -104,6 +104,19 @@ func TestWalkDatesTheRootCommitWhateverTheConfiguration(t *testing.T) {
 	}
 }
 
+func TestWalkFollowsARenameIntoACommitDatedBeforeIt(t *testing.T) {
+	createRepository(t)
+	commit(t, "2020", map[string]string{"a.sh": body("one")})
+	move(t, "2022", "a.sh", "b.sh")
+	branch(t, "2018", map[string]string{"b.sh": body("two")})
+	commit(t, "2024", map[string]string{"c.sh": body("three")})
+	merge(t, "2025")
+
+	if got := walkedYears("b.sh"); got != "b.sh 2018-2020" {
+		t.Errorf("years %q", got)
+	}
+}
+
 func TestWalkTakesNullBytesInADiffAsText(t *testing.T) {
 	createRepository(t)
 	commit(t, "2020", map[string]string{".gitattributes": "*.sh binary\n", "a.sh": body("one") + "\x00 two\n"})
