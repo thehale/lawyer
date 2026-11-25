@@ -27,10 +27,8 @@ type section struct {
 	lines      []string
 }
 
-const fewestWalked = 32
-
 func (h History) Walk(files []paths.Path) History {
-	if h.IsEveryEditDated() && len(files) >= fewestWalked {
+	if h.IsEveryEditDated() {
 		h.walked = h.committedYearsOf(h.namesOf(files))
 	}
 	return h
@@ -49,20 +47,12 @@ func (h History) namesOf(files []paths.Path) map[string]paths.Path {
 }
 
 func (h History) committedYearsOf(files map[string]paths.Path) map[paths.Path][]int {
-	pass := newPass(files)
+	pass := &pass{files: files, edits: make(map[paths.Path][]int, len(files))}
 	for line := range git.Lines(string(h.root), "log", "-M", "--format=%x00%ad", "--date=format:%Y", "--patch", "--cc", "--unified=0", "--text", "--no-color", "--no-ext-diff", "--no-prefix", "--no-relative") {
 		pass.read(line)
 	}
 	pass.endSection()
 	return pass.edits
-}
-
-func newPass(files map[string]paths.Path) *pass {
-	edits := make(map[paths.Path][]int, len(files))
-	for _, file := range files {
-		edits[file] = nil
-	}
-	return &pass{files: files, edits: edits}
 }
 
 func (p *pass) read(line string) {

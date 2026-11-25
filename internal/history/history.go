@@ -83,25 +83,7 @@ func (h History) output(args ...string) string {
 }
 
 func (h History) committedYears(path paths.Path) []int {
-	walked, isWalked := h.walked[path]
-
-	if isWalked {
-		return walked
-	} else {
-		return h.followedYears(path)
-	}
-}
-
-func (h History) followedYears(path paths.Path) []int {
-	log := h.output("log", "--follow", "--format=%x00%ad", "--date=format:%Y", "--patch", "--cc", "--unified=0", "--text", "--no-color", "--no-ext-diff", "--", string(path))
-	var edits []int
-	for _, commit := range strings.Split(log, marker)[1:] {
-		year, diff, _ := strings.Cut(commit, "\n")
-		if isSubstantive(diff) {
-			edits = append(edits, yearsOf(year)...)
-		}
-	}
-	return edits
+	return h.walked[path]
 }
 
 func (h History) uncommittedYears(path paths.Path) []int {
