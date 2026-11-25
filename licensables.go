@@ -32,9 +32,11 @@ func (l Licensables) Excluding(globs ...Glob) Licensables {
 // gather or read.
 func (l Licensables) All() iter.Seq2[Licensable, error] {
 	return func(yield func(Licensable, error) bool) {
-		files, err := l.files()
+		files, gatherErr := l.files()
 		repository := l.repository
-		repository.history = repository.history.Walk(licensablesAmong(files))
+		var walkErr error
+		repository.history, walkErr = repository.history.Walk(licensablesAmong(files))
+		err := errors.Join(gatherErr, walkErr)
 		proceed := err == nil || yield(Licensable{}, err)
 		for files := range slices.Chunk(files, batchSize) {
 			proceed = proceed && yieldEach(readBatch(repository, files), yield)

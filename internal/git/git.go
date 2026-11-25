@@ -5,7 +5,9 @@ package git
 
 import (
 	"bufio"
+	"io"
 	"iter"
+	"math"
 	"os"
 	"os/exec"
 	"strings"
@@ -18,20 +20,46 @@ func Run(dir string, args ...string) (string, error) {
 	return string(stdout), err
 }
 
-func Lines(dir string, args ...string) iter.Seq[string] {
-	return func(yield func(string) bool) {
+// Lines runs git as Run does and yields each line it prints, as it prints
+// it, followed by an error if git failed.
+func Lines(dir string, args ...string) iter.Seq2[string, error] {
+	return func(yield func(string, error) bool) {
 		git := command(dir, args...)
 		stdout, err := git.StdoutPipe()
-		if err == nil && git.Start() == nil {
-			lines := bufio.NewReader(stdout)
-			for proceed := true; proceed; {
-				line, err := lines.ReadString('\n')
-				proceed = err == nil && yield(strings.TrimSuffix(line, "\n"))
-			}
-			_ = git.Process.Kill()
-			_ = git.Wait()
+		if err == nil {
+			err = git.Start()
+		}
+		if err == nil {
+			err = scan(git, stdout, yield)
+		}
+		if err != nil {
+			yield("", err)
 		}
 	}
+}
+
+func scan(git *exec.Cmd, stdout io.Reader, yield func(string, error) bool) error {
+	defer stop(git)
+	lines := bufio.NewScanner(stdout)
+	lines.Buffer(nil, math.MaxInt)
+	isWanted := true
+	for isWanted && lines.Scan() {
+		isWanted = yield(lines.Text(), nil)
+	}
+
+	switch {
+	case !isWanted:
+		return nil
+	case lines.Err() != nil:
+		return lines.Err()
+	default:
+		return git.Wait()
+	}
+}
+
+func stop(git *exec.Cmd) {
+	_ = git.Process.Kill()
+	_ = git.Wait()
 }
 
 func command(dir string, args ...string) *exec.Cmd {

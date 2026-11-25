@@ -27,11 +27,15 @@ type section struct {
 	lines      []string
 }
 
-func (h History) Walk(files []paths.Path) History {
+func (h History) Walk(files []paths.Path) (History, error) {
+	var err error
 	if h.IsEveryEditDated() {
-		h.walked = h.committedYearsOf(h.namesOf(files))
+		h.walked, err = h.committedYearsOf(h.namesOf(files))
 	}
-	return h
+	if err != nil {
+		h.Gap = "git couldn't read the history"
+	}
+	return h, err
 }
 
 func (h History) namesOf(files []paths.Path) map[string]paths.Path {
@@ -46,13 +50,15 @@ func (h History) namesOf(files []paths.Path) map[string]paths.Path {
 	return names
 }
 
-func (h History) committedYearsOf(files map[string]paths.Path) map[paths.Path][]int {
+func (h History) committedYearsOf(files map[string]paths.Path) (map[paths.Path][]int, error) {
 	pass := &pass{files: files, edits: make(map[paths.Path][]int, len(files))}
-	for line := range git.Lines(string(h.root), "log", "--root", "--topo-order", "-M", "-l0", "--format=%x00%ad", "--date=format:%Y", "--patch", "--cc", "--unified=0", "--text", "--no-color", "--no-ext-diff", "--no-prefix", "--no-relative") {
+	var failure error
+	for line, err := range git.Lines(string(h.root), "log", "--root", "--topo-order", "-M", "-l0", "--format=%x00%ad", "--date=format:%Y", "--patch", "--cc", "--unified=0", "--text", "--no-color", "--no-ext-diff", "--no-prefix", "--no-relative") {
 		pass.read(line)
+		failure = err
 	}
 	pass.endSection()
-	return pass.edits
+	return pass.edits, failure
 }
 
 func (p *pass) read(line string) {

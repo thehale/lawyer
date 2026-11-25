@@ -150,6 +150,29 @@ func TestWalkNamesFilesFromASubdirectory(t *testing.T) {
 	}
 }
 
+func TestWalkLeavesEditsUndatedWhenGitFails(t *testing.T) {
+	createRepository(t)
+	commit(t, "2020", map[string]string{"a.sh": body("one")})
+	commit(t, "2022", map[string]string{"a.sh": body("two")})
+	removeObject(t, "HEAD~:a.sh")
+
+	history, err := Of(".").Walk([]paths.Path{"a.sh"})
+	if err == nil || history.IsEveryEditDated() {
+		t.Errorf("error %v, every edit dated %v", err, history.IsEveryEditDated())
+	}
+}
+
+func removeObject(t *testing.T, revision string) {
+	name, err := exec.Command("git", "rev-parse", revision).Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	object := strings.TrimSpace(string(name))
+	if err := os.Remove(filepath.Join(".git", "objects", object[:2], object[2:])); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func configure(t *testing.T, key, value string) {
 	t.Setenv("GIT_CONFIG_COUNT", "1")
 	t.Setenv("GIT_CONFIG_KEY_0", key)
@@ -158,7 +181,7 @@ func configure(t *testing.T, key, value string) {
 
 func walkedYears(files ...paths.Path) string {
 	history := Of(".")
-	edits := history.committedYearsOf(history.namesOf(files))
+	edits, _ := history.committedYearsOf(history.namesOf(files))
 	var years []string
 	for _, file := range files {
 		years = append(years, string(file)+" "+rangeOf(edits[file]).String())
