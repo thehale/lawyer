@@ -31,11 +31,13 @@ func (l Licensables) Excluding(globs ...Glob) Licensables {
 // All yields each licensable in turn, or an error for a path it couldn't
 // gather or read.
 func (l Licensables) All() iter.Seq2[Licensable, error] {
+	return l.allFor(Declaration{})
+}
+
+func (l Licensables) allFor(declaration Declaration) iter.Seq2[Licensable, error] {
 	return func(yield func(Licensable, error) bool) {
 		files, gatherErr := l.files()
-		repository := l.repository
-		var walkErr error
-		repository.history, walkErr = repository.history.Walk(licensablesAmong(files))
+		repository, walkErr := l.repository.datedFor(declaration, licensablesAmong(files))
 		err := errors.Join(gatherErr, walkErr)
 		proceed := err == nil || yield(Licensable{}, err)
 		for files := range slices.Chunk(files, batchSize) {
@@ -48,7 +50,7 @@ func (l Licensables) All() iter.Seq2[Licensable, error] {
 func (l Licensables) Check(declaration Declaration) ([]Violation, error) {
 	var violations []Violation
 	failures := []error{declaration.Validate()}
-	for licensable, err := range l.All() {
+	for licensable, err := range l.allFor(declaration) {
 		if err == nil {
 			violations = append(violations, licensable.Violations(declaration)...)
 		}
@@ -62,7 +64,7 @@ func (l Licensables) Check(declaration Declaration) ([]Violation, error) {
 func (l Licensables) Fix(declaration Declaration) (Changes, error) {
 	var changes Changes
 	failures := []error{declaration.Validate()}
-	for licensable, err := range l.All() {
+	for licensable, err := range l.allFor(declaration) {
 		if err == nil && licensable.Violations(declaration) != nil {
 			var fix Changes
 			fix, err = licensable.Fix(declaration)
@@ -71,6 +73,14 @@ func (l Licensables) Fix(declaration Declaration) (Changes, error) {
 		failures = append(failures, err)
 	}
 	return changes, errors.Join(failures...)
+}
+
+func (r Repository) datedFor(declaration Declaration, files []Path) (Repository, error) {
+	var err error
+	if declaration.Years == "" {
+		r.history, err = r.history.Walk(files)
+	}
+	return r, err
 }
 
 func licensablesAmong(files []Path) []Path {
