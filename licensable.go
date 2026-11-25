@@ -25,6 +25,8 @@ type Licensable struct {
 // of a Licensable.
 type Header = header.Header
 
+const stranding = "left alone, since another owner's copyright line shares its license"
+
 func licensableAt(repository Repository, path Path) (Licensable, bool, error) {
 	content, language, err := readSource(path)
 
@@ -45,9 +47,20 @@ func (l Licensable) Header() Header {
 	return l.header
 }
 
-// Violations are how the licensable's header falls short of declaration.
+// Violations are how the licensable's header falls short of declaration. A
+// header that is someone else's falls short only of naming a license lawyer
+// carries.
 func (l Licensable) Violations(declaration Declaration) []Violation {
-	return violationsAt(l.path, l.header.Violations(declaration.headerExpectation(l))...)
+	_, licenseErr := l.header.License().Licenses()
+
+	switch {
+	case !l.header.IsOthers(declaration.Owner):
+		return violationsAt(l.path, l.header.Violations(declaration.headerExpectation(l))...)
+	case licenseErr != nil:
+		return violationsAt(l.path, licenseErr.Error())
+	default:
+		return nil
+	}
 }
 
 // ReplaceHeader writes replacement in place of the licensable's header.
@@ -55,9 +68,15 @@ func (l Licensable) ReplaceHeader(replacement Header) (Changes, error) {
 	return fixOf(l.path, files.Replace(l.path, l.content, l.header.ContentWith(replacement)))
 }
 
-// Fix replaces the licensable's header with the one declaration calls for.
+// Fix replaces the licensable's header with the one declaration calls for,
+// unless that would leave another owner's copyright line under declaration's
+// license.
 func (l Licensable) Fix(declaration Declaration) (Changes, error) {
-	return l.ReplaceHeader(declaration.HeaderFor(l))
+	if l.header.Strands(declaration.headerExpectation(l)) {
+		return Changes{Unfixed: append(l.Violations(declaration), violationsAt(l.path, stranding)...)}, nil
+	} else {
+		return l.ReplaceHeader(declaration.HeaderFor(l))
+	}
 }
 
 func readSource(path Path) (string, syntax.Language, error) {

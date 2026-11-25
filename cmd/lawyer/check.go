@@ -66,7 +66,7 @@ func (o *options) take(args []string) ([]string, error) {
 
 func (o options) run(repository lawyer.Repository) int {
 	licensables, pathsErr := o.licensables(repository)
-	licensing := repository.Licensing()
+	licensing := repository.Licensing().Covering(repository.Licensables().Excluding(o.excludes...), o.declaration.Owner)
 	printWarnings(repository.Warnings(o.declaration))
 
 	if o.fix {

@@ -1,7 +1,8 @@
 # Copyright (c) 2020 Someone Else
+# Copyright 2024 Joseph Hale
 # SPDX-License-Identifier: MPL-2.0
 --------------------------------------------------------------------------------
-# Copyright (c) 2026 Joseph Hale
+# Copyright (c) 2024 Joseph Hale
 # SPDX-License-Identifier: MPL-2.0
 
 # Copyright (c) 2020 Someone Else

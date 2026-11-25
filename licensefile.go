@@ -6,6 +6,7 @@ package lawyer
 import (
 	"fmt"
 	"os"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -79,6 +80,18 @@ func (f licenseFile) violations(license spdx.License, expectation copyright.Expe
 func (f licenseFile) canonical(license spdx.License, expectation copyright.Expectation) string {
 	statement, _ := copyright.StatementBy(f.content, expectation.Owner)
 	return license.TextWithCopyright(statement.Canonical(expectation).String())
+}
+
+func (f licenseFile) isBorrowed() bool {
+	return path.Dir(f.name) == borrowedDirectory
+}
+
+func (f licenseFile) uncalledFor() string {
+	if f.isBorrowed() {
+		return unborrowed
+	} else {
+		return uncalledFor
+	}
 }
 
 // isLicenseName reports whether name is a license file's name, such as

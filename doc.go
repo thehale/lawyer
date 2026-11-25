@@ -18,10 +18,11 @@
 // If you want more granular insight into the violations...
 //
 //	headerViolations, err := repository.Licensables().Excluding("**/vendor/**").Check(declaration)
-//	licensingViolations, err := repository.Licensing().Check(declaration)
+//	licensing := repository.Licensing().Covering(repository.Licensables(), declaration.Owner)
+//	licensingViolations, err := licensing.Check(declaration)
 //
 // If you want more granular control over fixes...
 //
 //	headerChanges, err := repository.Licensables().Excluding("**/vendor/**").Fix(declaration)
-//	licensingChanges, err := repository.Licensing().Fix(declaration)
+//	licensingChanges, err := licensing.Fix(declaration)
 package lawyer

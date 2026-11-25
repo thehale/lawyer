@@ -58,10 +58,10 @@ func (d Declaration) HeaderFor(licensable Licensable) Header {
 	return licensable.header.Canonical(d.headerExpectation(licensable))
 }
 
-// LicensingFor is the Licensing d calls for in repository, keeping its LICENSE
-// files' names and past years where d allows them.
-func (d Declaration) LicensingFor(repository Repository) Licensing {
-	return repository.Licensing().declaredBy(d)
+// LicensingFor is the Licensing d calls for in place of licensing, keeping its
+// LICENSE files' names and past years where d allows them.
+func (d Declaration) LicensingFor(licensing Licensing) Licensing {
+	return licensing.declaredBy(d)
 }
 
 func (d Declaration) ownerProblem() error {

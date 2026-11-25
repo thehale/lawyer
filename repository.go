@@ -46,7 +46,7 @@ func (r Repository) Check(declaration Declaration) ([]Violation, error) {
 
 	if err == nil {
 		headers, headersErr := r.Licensables().Check(declaration)
-		licenses, licensesErr := r.Licensing().Check(declaration)
+		licenses, licensesErr := r.Licensing().Covering(r.Licensables(), declaration.Owner).Check(declaration)
 		return append(headers, licenses...), errors.Join(headersErr, licensesErr)
 	} else {
 		return nil, err
@@ -60,7 +60,7 @@ func (r Repository) Fix(declaration Declaration) (Changes, error) {
 
 	if err == nil {
 		headers, headersErr := r.Licensables().Fix(declaration)
-		licenses, licensesErr := r.Licensing().Fix(declaration)
+		licenses, licensesErr := r.Licensing().Covering(r.Licensables(), declaration.Owner).Fix(declaration)
 		return headers.Union(licenses), errors.Join(headersErr, licensesErr)
 	} else {
 		return Changes{}, err

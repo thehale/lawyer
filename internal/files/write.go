@@ -47,6 +47,14 @@ func Remove(path paths.Path, before string) error {
 }
 
 func Create(path paths.Path, content string) error {
+	err := os.MkdirAll(filepath.Dir(string(path)), 0o755)
+	if err == nil {
+		err = create(path, content)
+	}
+	return err
+}
+
+func create(path paths.Path, content string) error {
 	file, err := os.OpenFile(string(path), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err == nil {
 		_, err = file.WriteString(content)

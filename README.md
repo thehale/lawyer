@@ -36,7 +36,11 @@ Every file gets a header in its own comment syntax:
   shape, such as `Copyright 2022, 2024 Your Name` or `© 2022 Your Name`, and
   rewritten to the one above. A license's standard notice, such as MPL-2.0's
   "This Source Code Form is subject to…", becomes the SPDX line. Other owners'
-  copyright lines stay.
+  copyright lines stay, and `--fix` won't change the license they sit under.
+- **Other owners' files.** A header with a dated copyright line for someone
+  else and a license, and none for the owner, is theirs, such as vendored or
+  templated code. It's left as it is, and its license's text must be in
+  `LICENSES/<id>.txt`.
 - **Years.** A header spans the years the file was edited, from git history.
   Commits that only touch the header don't count, and uncommitted changes count
   as this year. A shallow clone or a directory outside git is checked less
