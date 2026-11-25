@@ -33,9 +33,11 @@ func (l Licensables) Excluding(globs ...Glob) Licensables {
 func (l Licensables) All() iter.Seq2[Licensable, error] {
 	return func(yield func(Licensable, error) bool) {
 		files, err := l.files()
+		repository := l.repository
+		repository.history = repository.history.Walk(licensablesAmong(files))
 		proceed := err == nil || yield(Licensable{}, err)
 		for files := range slices.Chunk(files, batchSize) {
-			proceed = proceed && yieldEach(readBatch(l.repository, files), yield)
+			proceed = proceed && yieldEach(readBatch(repository, files), yield)
 		}
 	}
 }
@@ -67,6 +69,13 @@ func (l Licensables) Fix(declaration Declaration) (Changes, error) {
 		failures = append(failures, err)
 	}
 	return changes, errors.Join(failures...)
+}
+
+func licensablesAmong(files []Path) []Path {
+	return slices.DeleteFunc(slices.Clone(files), func(path Path) bool {
+		_, isLicensable, _ := licensableAt(Repository{}, path)
+		return !isLicensable
+	})
 }
 
 func (l Licensables) files() ([]Path, error) {

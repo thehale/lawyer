@@ -26,7 +26,7 @@ func (h History) worktree() worktree {
 }
 
 func (w worktree) uncommittedYears(path paths.Path) []int {
-	name, isUnder := w.nameOf(path)
+	name, isUnder := nameUnder(w.root, path)
 
 	if isUnder && !w.changed[name] {
 		return thisYearIf(!w.tracked[name])
@@ -35,16 +35,16 @@ func (w worktree) uncommittedYears(path paths.Path) []int {
 	}
 }
 
-func (w worktree) nameOf(path paths.Path) (string, bool) {
-	name, err := filepath.Rel(w.root, w.locate(string(path)))
+func nameUnder(root string, path paths.Path) (string, bool) {
+	name, err := filepath.Rel(root, locate(root, string(path)))
 	return filepath.ToSlash(name), err == nil && filepath.IsLocal(name)
 }
 
-func (w worktree) locate(path string) string {
+func locate(root, path string) string {
 	if filepath.IsAbs(path) {
 		return path
 	} else {
-		return filepath.Join(w.root, path)
+		return filepath.Join(root, path)
 	}
 }
 
